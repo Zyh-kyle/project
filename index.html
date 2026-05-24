@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>RideGo – Ride-Hailing Demo</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap');
+:root{
+  --bg:#0f0f0f;
+  --surface:#1a1a1a;
+  --surface2:#242424;
+  --border:#2e2e2e;
+  --accent:#f0c040;
+  --accent2:#e0853a;
+  --text:#f0f0f0;
+  --muted:#888;
+  --green:#4caf82;
+  --red:#e05555;
+  --blue:#4a9eff;
+  --radius:10px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+h1,h2,h3{font-family:'Syne',sans-serif}
+
+/* ── LAYOUT ── */
+#app{display:flex;height:100vh}
+#sidebar{width:220px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+#main{flex:1;overflow-y:auto}
+
+/* ── SIDEBAR ── */
+.logo{padding:24px 20px 16px;border-bottom:1px solid var(--border)}
+.logo span{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--accent)}
+.logo small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.nav-section{padding:12px 0}
+.nav-label{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);padding:6px 20px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 20px;cursor:pointer;font-size:13.5px;color:var(--muted);transition:.15s;border-left:3px solid transparent}
+.nav-item:hover{color:var(--text);background:var(--surface2)}
+.nav-item.active{color:var(--accent);border-left-color:var(--accent);background:rgba(240,192,64,.06)}
+.nav-icon{font-size:16px;width:20px;text-align:center}
+.nav-bottom{margin-top:auto;border-top:1px solid var(--border);padding:12px 0}
+
+/* ── PAGE HEADER ── */
+.page-header{padding:28px 32px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.page-header h2{font-size:20px;font-weight:700}
+.page-header .sub{font-size:13px;color:var(--muted);margin-top:2px}
+
+/* ── CONTENT ── */
+.content{padding:24px 32px}
+
+/* ── CARDS / STATS ── */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px}
+.stat-card .label{font-size:12px;color:var(--muted);margin-bottom:8px}
+.stat-card .val{font-size:28px;font-weight:700;font-family:'Syne',sans-serif}
+.stat-card .change{font-size:12px;margin-top:6px}
+.stat-card .change.up{color:var(--green)}
+.stat-card .change.dn{color:var(--red)}
+
+/* ── TABLES ── */
+.table-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:24px}
+.table-card-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.table-card-header h3{font-size:14px;font-weight:600}
+table{width:100%;border-collapse:collapse}
+thead th{background:var(--surface2);padding:10px 16px;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-family:'DM Sans',sans-serif;font-weight:500}
+tbody td{padding:11px 16px;font-size:13px;border-top:1px solid var(--border)}
+tbody tr:hover td{background:rgba(255,255,255,.02)}
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:500}
+.badge.active{background:rgba(76,175,130,.15);color:var(--green)}
+.badge.completed{background:rgba(74,158,255,.15);color:var(--blue)}
+.badge.cancelled{background:rgba(224,85,85,.15);color:var(--red)}
+.badge.pending{background:rgba(240,192,64,.15);color:var(--accent)}
+.badge.online{background:rgba(76,175,130,.15);color:var(--green)}
+.badge.offline{background:rgba(136,136,136,.15);color:var(--muted)}
+
+/* ── BUTTONS ── */
+.btn{padding:8px 16px;border-radius:7px;border:none;cursor:pointer;font-size:13px;font-family:'DM Sans',sans-serif;font-weight:500;transition:.15s}
+.btn-primary{background:var(--accent);color:#000}
+.btn-primary:hover{background:#ffd060}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border)}
+.btn-ghost:hover{color:var(--text);border-color:#555}
+.btn-danger{background:rgba(224,85,85,.15);color:var(--red);border:1px solid rgba(224,85,85,.3)}
+.btn-danger:hover{background:rgba(224,85,85,.25)}
+.btn-sm{padding:5px 11px;font-size:12px}
+
+/* ── FORMS ── */
+.form-grid{display:grid;gap:16px}
+.form-grid.cols2{grid-template-columns:1fr 1fr}
+.form-group{display:flex;flex-direction:column;gap:6px}
+.form-group label{font-size:12px;color:var(--muted)}
+.form-group input,.form-group select,.form-group textarea{
+  background:var(--surface2);border:1px solid var(--border);color:var(--text);
+  padding:9px 12px;border-radius:7px;font-size:13px;font-family:'DM Sans',sans-serif;outline:none;
+  transition:.15s;
+}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--accent)}
+.form-group textarea{resize:vertical;min-height:80px}
+
+/* ── MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:1000;backdrop-filter:blur(3px)}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:14px;width:480px;max-width:95vw;max-height:90vh;overflow-y:auto}
+.modal-header{padding:20px 24px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.modal-header h3{font-size:16px;font-weight:700}
+.modal-close{background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;line-height:1}
+.modal-body{padding:24px}
+.modal-footer{padding:16px 24px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px}
+
+/* ── LOGIN SCREEN ── */
+#login-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg)}
+.login-box{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:40px;width:380px}
+.login-box .title{font-size:28px;font-weight:800;margin-bottom:4px;color:var(--accent)}
+.login-box .sub{font-size:13px;color:var(--muted);margin-bottom:28px}
+.role-tabs{display:flex;gap:8px;margin-bottom:20px}
+.role-tab{flex:1;padding:8px;border-radius:7px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;font-size:13px;font-family:'DM Sans',sans-serif;transition:.15s;text-align:center}
+.role-tab.active{background:var(--accent);color:#000;border-color:var(--accent);font-weight:600}
+.login-divider{text-align:center;color:var(--muted);font-size:12px;margin:12px 0}
+
+/* ── MAP PLACEHOLDER ── */
+.map-box{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);height:320px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;margin-bottom:20px}
+.map-grid{position:absolute;inset:0;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:40px 40px;opacity:.5}
+.map-dot{position:absolute;width:14px;height:14px;border-radius:50%;border:2px solid #fff}
+.map-dot.rider{background:var(--accent);top:45%;left:40%}
+.map-dot.driver{background:var(--green);top:35%;left:55%;animation:pulse 2s infinite}
+.map-route{position:absolute;top:39%;left:42%;width:90px;height:2px;background:linear-gradient(90deg,var(--accent),var(--green));transform:rotate(-15deg);transform-origin:left}
+.map-label{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.6);padding:4px 12px;border-radius:20px;font-size:12px;color:var(--muted)}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(76,175,130,.4)}50%{box-shadow:0 0 0 8px rgba(76,175,130,0)}}
+
+/* ── MISC ── */
+.section-title{font-size:14px;font-weight:600;margin-bottom:14px;color:var(--text)}
+.alert{padding:12px 16px;border-radius:8px;font-size:13px;margin-bottom:16px}
+.alert.success{background:rgba(76,175,130,.12);border:1px solid rgba(76,175,130,.3);color:var(--green)}
+.alert.error{background:rgba(224,85,85,.12);border:1px solid rgba(224,85,85,.3);color:var(--red)}
+.alert.info{background:rgba(74,158,255,.12);border:1px solid rgba(74,158,255,.3);color:var(--blue)}
+.empty{text-align:center;padding:40px;color:var(--muted);font-size:13px}
+.avatar{width:32px;height:32px;border-radius:50%;background:var(--accent2);display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;flex-shrink:0}
+.flex{display:flex}.gap8{gap:8px}.items-center{align-items:center}
+.text-right{text-align:right}
+.text-muted{color:var(--muted)}
+.text-green{color:var(--green)}
+.text-red{color:var(--red)}
+.text-accent{color:var(--accent)}
+.mt8{margin-top:8px}.mb16{margin-bottom:16px}
+.hidden{display:none!important}
+.star{color:var(--accent);font-size:14px}
+
+/* ── DB VIEWER ── */
+.db-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.db-tab{padding:5px 14px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;font-size:12px;font-family:'DM Sans',sans-serif;transition:.15s}
+.db-tab.active{background:var(--accent);color:#000;border-color:var(--accent);font-weight:600}
+
+/* scrollbar */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+</style>
+</head>
+<body>
+
+<!-- ═══════ LOGIN ═══════ -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="title">🚖 RideGo</div>
+    <div class="sub">Ride-Hailing Demo System · CPS 3962</div>
+    <div class="role-tabs">
+      <button class="role-tab active" onclick="setRole('rider')">🧑 Rider</button>
+      <button class="role-tab" onclick="setRole('driver')">🚗 Driver</button>
+      <button class="role-tab" onclick="setRole('admin')">🛡️ Admin</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Email</label>
+        <input id="login-email" type="email" placeholder="e.g. alice@demo.com" value="alice@demo.com"/>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input id="login-pwd" type="password" placeholder="password" value="123456"/>
+      </div>
+    </div>
+    <div id="login-error" class="alert error hidden" style="margin-top:12px"></div>
+    <button class="btn btn-primary" style="width:100%;margin-top:18px;padding:11px" onclick="doLogin()">Sign In</button>
+
+  </div>
+</div>
+
+<!-- ═══════ MAIN APP ═══════ -->
+<div id="app" class="hidden">
+  <!-- Sidebar -->
+  <div id="sidebar">
+    <div class="logo">
+      <span>🚖 RideGo</span>
+      <small id="sidebar-role-label">Rider Dashboard</small>
+    </div>
+    <nav id="sidebar-nav"></nav>
+    <div class="nav-bottom">
+      <div class="nav-item" onclick="doLogout()"><span class="nav-icon">↩</span> Logout</div>
+    </div>
+  </div>
+  <!-- Main content -->
+  <div id="main">
+    <div id="page-container"></div>
+  </div>
+</div>
+
+<!-- ═══════ MODAL ═══════ -->
+<div id="modal" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modal-title">Modal</h3>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-footer" id="modal-footer"></div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+//   DATABASE  (localStorage-backed)
+// ══════════════════════════════════════════════
+const DB_KEY = 'ridego_db_v1';
+
+function initDB(){
+  if(localStorage.getItem(DB_KEY)) return;
+  const db = {
+    users:[
+      {id:1,name:'Alice Wang',email:'alice@demo.com',password:'123456',role:'rider',rating:4.8,created:'2026-01-10'},
+      {id:2,name:'Bob Chen',email:'bob@demo.com',password:'123456',role:'driver',rating:4.9,created:'2026-01-08',license:'粤A-12345',available:true},
+      {id:3,name:'Carol Li',email:'carol@demo.com',password:'123456',role:'rider',rating:4.5,created:'2026-02-01'},
+      {id:4,name:'Dave Liu',email:'dave@demo.com',password:'123456',role:'driver',rating:4.7,created:'2026-01-15',license:'粤B-99876',available:false},
+      {id:5,name:'Admin',email:'admin@demo.com',password:'admin123',role:'admin',rating:5.0,created:'2025-12-01'},
+    ],
+    vehicles:[
+      {id:1,driver_id:2,model:'Toyota Camry',license_plate:'粤A-12345',type:'Comfort',year:2022},
+      {id:2,driver_id:4,model:'Honda Accord',license_plate:'粤B-99876',type:'Premium',year:2023},
+    ],
+    rides:[
+      {id:1,rider_id:1,driver_id:2,status:'completed',fare:28.50,pickup:'Wenzhou-Kean University',destination:'Wenzhou Train Station',start_time:'2026-05-20 09:15',end_time:'2026-05-20 09:48',distance:12.3},
+      {id:2,rider_id:3,driver_id:2,status:'completed',fare:15.00,pickup:'People\'s Square',destination:'Wanda Plaza',start_time:'2026-05-21 14:20',end_time:'2026-05-21 14:40',distance:6.5},
+      {id:3,rider_id:1,driver_id:4,status:'cancelled',fare:0,pickup:'WKU Library',destination:'Airport',start_time:'2026-05-21 18:00',end_time:'',distance:0},
+      {id:4,rider_id:3,driver_id:2,status:'active',fare:0,pickup:'Century Lotus Mall',destination:'Wenzhou University',start_time:'2026-05-22 10:05',end_time:'',distance:0},
+    ],
+    payments:[
+      {id:1,ride_id:1,amount:28.50,method:'WeChat Pay',status:'success',tx_id:'TXN20260520001'},
+      {id:2,ride_id:2,amount:15.00,method:'Alipay',status:'success',tx_id:'TXN20260521002'},
+    ],
+    ratings:[
+      {id:1,ride_id:1,rated_by_id:1,target_id:2,score:5,comments:'Very punctual and friendly!',created:'2026-05-20'},
+      {id:2,ride_id:1,rated_by_id:2,target_id:1,score:5,comments:'Great passenger.',created:'2026-05-20'},
+      {id:3,ride_id:2,rated_by_id:3,target_id:2,score:4,comments:'Good ride, slightly slow.',created:'2026-05-21'},
+    ],
+  };
+  saveDB(db);
+}
+function getDB(){return JSON.parse(localStorage.getItem(DB_KEY))}
+function saveDB(db){localStorage.setItem(DB_KEY,JSON.stringify(db))}
+function nextId(arr){return arr.length ? Math.max(...arr.map(x=>x.id))+1 : 1}
+
+// ══════════════════════════════════════════════
+//   AUTH
+// ══════════════════════════════════════════════
+let currentUser = null;
+let currentRole = 'rider';
+
+function setRole(r){
+  currentRole = r;
+  document.querySelectorAll('.role-tab').forEach((t,i)=>t.classList.toggle('active',['rider','driver','admin'][i]===r));
+  const demo = {rider:'alice@demo.com',driver:'bob@demo.com',admin:'admin@demo.com'};
+  const pwd  = {rider:'123456',driver:'123456',admin:'admin123'};
+  document.getElementById('login-email').value = demo[r];
+  document.getElementById('login-pwd').value   = pwd[r];
+}
+
+function doLogin(){
+  const email = document.getElementById('login-email').value.trim();
+  const pwd   = document.getElementById('login-pwd').value;
+  const db = getDB();
+  const user = db.users.find(u=>u.email===email && u.password===pwd);
+  const errEl = document.getElementById('login-error');
+  if(!user){errEl.textContent='Invalid email or password.';errEl.classList.remove('hidden');return;}
+  errEl.classList.add('hidden');
+  currentUser = user;
+  document.getElementById('login-screen').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  buildNav();
+  navigate(defaultPage());
+}
+function doLogout(){
+  currentUser=null;
+  document.getElementById('app').classList.add('hidden');
+  document.getElementById('login-screen').classList.remove('hidden');
+}
+function defaultPage(){
+  if(currentUser.role==='rider') return 'book';
+  if(currentUser.role==='driver') return 'driver-home';
+  return 'dashboard';
+}
+
+// ══════════════════════════════════════════════
+//   NAV
+// ══════════════════════════════════════════════
+const navConfigs = {
+  rider:[
+    {id:'book',   icon:'🗺️', label:'Book a Ride'},
+    {id:'rides',  icon:'📋', label:'My Rides'},
+    {id:'payment',icon:'💳', label:'Payments'},
+    {id:'profile',icon:'👤', label:'Profile'},
+  ],
+  driver:[
+    {id:'driver-home', icon:'🚗', label:'Dashboard'},
+    {id:'driver-rides',icon:'📋', label:'Ride History'},
+    {id:'profile',     icon:'👤', label:'Profile'},
+  ],
+  admin:[
+    {id:'dashboard',icon:'📊', label:'Dashboard'},
+    {id:'users',    icon:'👥', label:'Users'},
+    {id:'all-rides',icon:'🚖', label:'All Rides'},
+    {id:'all-payments',icon:'💰',label:'Payments'},
+    {id:'db-view',  icon:'🗄️', label:'Database Viewer'},
+  ],
+};
+
+function buildNav(){
+  const role = currentUser.role;
+  document.getElementById('sidebar-role-label').textContent =
+    role==='rider'?'Rider Portal':role==='driver'?'Driver Portal':'Admin Console';
+  const nav = document.getElementById('sidebar-nav');
+  nav.innerHTML='';
+  navConfigs[role].forEach(item=>{
+    const el = document.createElement('div');
+    el.className='nav-item';
+    el.id='nav-'+item.id;
+    el.innerHTML=`<span class="nav-icon">${item.icon}</span>${item.label}`;
+    el.onclick=()=>navigate(item.id);
+    nav.appendChild(el);
+  });
+}
+
+function navigate(page){
+  document.querySelectorAll('.nav-item').forEach(el=>el.classList.remove('active'));
+  const el = document.getElementById('nav-'+page);
+  if(el) el.classList.add('active');
+  const pages = {
+    'book':pageBook,
+    'rides':pageMyRides,
+    'payment':pagePayments,
+    'profile':pageProfile,
+    'driver-home':pageDriverHome,
+    'driver-rides':pageDriverRides,
+    'dashboard':pageAdminDashboard,
+    'users':pageAdminUsers,
+    'all-rides':pageAdminRides,
+    'all-payments':pageAdminPayments,
+    'db-view':pageDBViewer,
+  };
+  const fn = pages[page];
+  if(fn) document.getElementById('page-container').innerHTML = fn();
+  // post-render hooks
+  if(page==='db-view') dbTabClick('users');
+}
+
+// ══════════════════════════════════════════════
+//   RIDER PAGES
+// ══════════════════════════════════════════════
+function pageBook(){
+  return `
+  <div class="page-header">
+    <div><h2>Book a Ride</h2><div class="sub">Find your driver in seconds</div></div>
+  </div>
+  <div class="content">
+    <div id="book-alert"></div>
+    <div class="map-box" style="padding:0;overflow:hidden">
+      <iframe id="rider-map" src="https://map.baidu.com/?latlng=27.759040,120.658774&title=温州肯恩大学&content=Pickup+Location&output=embed&src=webapp.baidu.com" width="100%" height="100%" frameborder="0" style="display:block;border:none;"></iframe>
+    </div>
+    <div class="table-card" style="padding:24px">
+      <div class="section-title">Ride Request</div>
+      <div class="form-grid cols2">
+        <div class="form-group">
+          <label>Pickup Location</label>
+          <input id="pickup" value="Wenzhou-Kean University"/>
+        </div>
+        <div class="form-group">
+          <label>Destination</label>
+          <input id="dest" placeholder="Enter destination…"/>
+        </div>
+        <div class="form-group">
+          <label>Ride Type</label>
+          <select id="ride-type">
+            <option>Economy</option>
+            <option>Comfort</option>
+            <option>Premium</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Payment Method</label>
+          <select id="pay-method">
+            <option>WeChat Pay</option>
+            <option>Alipay</option>
+            <option>Cash</option>
+            <option>Credit Card</option>
+          </select>
+        </div>
+      </div>
+      <div id="fare-est" style="margin-top:16px;padding:12px 16px;background:var(--surface2);border-radius:8px;display:none">
+        <span class="text-muted" style="font-size:12px">Estimated Fare</span>
+        <span id="fare-val" style="font-size:22px;font-weight:700;font-family:'Syne',sans-serif;color:var(--accent);margin-left:12px"></span>
+        <span class="text-muted" style="font-size:12px;margin-left:4px">CNY</span>
+      </div>
+      <div style="margin-top:16px;display:flex;gap:10px">
+        <button class="btn btn-ghost" onclick="estimateFare()">💡 Estimate Fare</button>
+        <button class="btn btn-primary" onclick="requestRide()">🚖 Request Ride</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function estimateFare(){
+  const dest = document.getElementById('dest').value;
+  if(!dest){showAlert('book-alert','Please enter a destination.','error');return;}
+  const dist = (Math.random()*15+3).toFixed(1);
+  const fare = (parseFloat(dist)*2.8+8).toFixed(2);
+  document.getElementById('fare-est').style.display='block';
+  document.getElementById('fare-val').textContent=fare;
+  showAlert('book-alert',`Estimated distance: ${dist} km — Fare: ¥${fare}`,'info');
+}
+
+function requestRide(){
+  const pickup = document.getElementById('pickup').value.trim();
+  const dest   = document.getElementById('dest').value.trim();
+  if(!dest){showAlert('book-alert','Please enter a destination.','error');return;}
+  const db = getDB();
+  // find available driver
+  const driver = db.users.find(u=>u.role==='driver' && u.available);
+  if(!driver){showAlert('book-alert','No drivers available right now. Please try again later.','error');return;}
+  const dist = (Math.random()*15+3).toFixed(1);
+  const fare = parseFloat((parseFloat(dist)*2.8+8).toFixed(2));
+  const now = new Date().toISOString().slice(0,16).replace('T',' ');
+  const ride = {id:nextId(db.rides),rider_id:currentUser.id,driver_id:driver.id,
+    status:'active',fare:0,pickup,destination:dest,start_time:now,end_time:'',distance:parseFloat(dist)};
+  db.rides.push(ride);
+  saveDB(db);
+  showAlert('book-alert',`✅ Ride confirmed! Driver <b>${driver.name}</b> is on the way. ETA ~${Math.ceil(Math.random()*8+2)} min.`,'success');
+}
+
+function pageMyRides(){
+  const db = getDB();
+  const rides = db.rides.filter(r=>r.rider_id===currentUser.id).reverse();
+  return `
+  <div class="page-header">
+    <div><h2>My Rides</h2><div class="sub">${rides.length} total rides</div></div>
+  </div>
+  <div class="content">
+    <div class="table-card">
+      <table>
+        <thead><tr>
+          <th>ID</th><th>Pickup</th><th>Destination</th><th>Status</th>
+          <th>Fare (¥)</th><th>Date</th><th>Action</th>
+        </tr></thead>
+        <tbody>
+        ${rides.length===0?`<tr><td colspan="7"><div class="empty">No rides yet</div></td></tr>`
+          :rides.map(r=>{
+            const driver = db.users.find(u=>u.id===r.driver_id);
+            const hasRating = db.ratings.find(x=>x.ride_id===r.id && x.rated_by_id===currentUser.id);
+            return `<tr>
+              <td>#${r.id}</td>
+              <td>${r.pickup}</td>
+              <td>${r.destination}</td>
+              <td><span class="badge ${r.status}">${r.status}</span></td>
+              <td>${r.fare>0?'¥'+r.fare.toFixed(2):'–'}</td>
+              <td>${r.start_time.slice(0,10)}</td>
+              <td>
+                ${r.status==='active'?`<button class="btn btn-sm btn-danger" onclick="cancelRide(${r.id})">Cancel</button>`:''}
+                ${r.status==='completed'&&!hasRating?`<button class="btn btn-sm btn-ghost" onclick="openRateModal(${r.id},${r.driver_id},'${driver?driver.name:'Driver'}')">⭐ Rate</button>`:''}
+                ${hasRating?`<span class="text-muted" style="font-size:12px">Rated ✓</span>`:''}
+              </td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+function cancelRide(id){
+  const db=getDB();
+  const r=db.rides.find(x=>x.id===id);
+  if(r){r.status='cancelled';}
+  saveDB(db);
+  navigate('rides');
+}
+
+function pagePayments(){
+  const db=getDB();
+  const myRides=db.rides.filter(r=>r.rider_id===currentUser.id).map(r=>r.id);
+  const pays=db.payments.filter(p=>myRides.includes(p.ride_id));
+  const total=pays.reduce((s,p)=>s+p.amount,0);
+  return `
+  <div class="page-header">
+    <div><h2>Payments</h2><div class="sub">Total spent: ¥${total.toFixed(2)}</div></div>
+  </div>
+  <div class="content">
+    <div class="table-card">
+      <table>
+        <thead><tr><th>TX ID</th><th>Ride</th><th>Amount</th><th>Method</th><th>Status</th></tr></thead>
+        <tbody>
+        ${pays.length===0?`<tr><td colspan="5"><div class="empty">No payments yet</div></td></tr>`
+          :pays.map(p=>`<tr>
+            <td style="font-family:monospace;font-size:11px">${p.tx_id}</td>
+            <td>#${p.ride_id}</td>
+            <td style="color:var(--accent);font-weight:600">¥${p.amount.toFixed(2)}</td>
+            <td>${p.method}</td>
+            <td><span class="badge completed">${p.status}</span></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+// ══════════════════════════════════════════════
+//   DRIVER PAGES
+// ══════════════════════════════════════════════
+function pageDriverHome(){
+  const db=getDB();
+  const myRides=db.rides.filter(r=>r.driver_id===currentUser.id);
+  const completed=myRides.filter(r=>r.status==='completed');
+  const earnings=db.payments.filter(p=>completed.map(r=>r.id).includes(p.ride_id)).reduce((s,p)=>s+p.amount,0);
+  const activeRide=myRides.find(r=>r.status==='active');
+  const u=db.users.find(x=>x.id===currentUser.id);
+  return `
+  <div class="page-header">
+    <div><h2>Driver Dashboard</h2><div class="sub">Welcome back, ${currentUser.name}</div></div>
+    <button class="btn ${u.available?'btn-danger':'btn-primary'}" onclick="toggleAvail()">${u.available?'🔴 Go Offline':'🟢 Go Online'}</button>
+  </div>
+  <div class="content">
+    <div class="stats-row" style="grid-template-columns:repeat(3,1fr)">
+      <div class="stat-card"><div class="label">Total Rides</div><div class="val">${completed.length}</div></div>
+      <div class="stat-card"><div class="label">Total Earnings</div><div class="val text-accent">¥${earnings.toFixed(0)}</div></div>
+      <div class="stat-card"><div class="label">My Rating</div><div class="val">⭐ ${currentUser.rating}</div></div>
+    </div>
+    ${activeRide?`
+    <div class="alert info">
+      🚗 <b>Active Ride #${activeRide.id}</b> — From <b>${activeRide.pickup}</b> to <b>${activeRide.destination}</b>
+      <button class="btn btn-sm btn-primary" style="margin-left:12px" onclick="completeRide(${activeRide.id})">Mark Completed</button>
+    </div>`:''}
+    <div class="map-box" style="padding:0;overflow:hidden">
+      <iframe src="https://map.baidu.com/?latlng=27.759040,120.658774&title=当前位置&content=Driver+Location&output=embed&src=webapp.baidu.com" width="100%" height="100%" frameborder="0" style="display:block;border:none;"></iframe>
+    </div>
+  </div>`;
+}
+
+function toggleAvail(){
+  const db=getDB();
+  const u=db.users.find(x=>x.id===currentUser.id);
+  u.available=!u.available;
+  currentUser.available=u.available;
+  saveDB(db);
+  navigate('driver-home');
+}
+
+function completeRide(id){
+  const db=getDB();
+  const r=db.rides.find(x=>x.id===id);
+  const now=new Date().toISOString().slice(0,16).replace('T',' ');
+  r.status='completed';
+  r.end_time=now;
+  r.fare=parseFloat((r.distance*2.8+8).toFixed(2));
+  // add payment
+  const pay={id:nextId(db.payments),ride_id:r.id,amount:r.fare,method:'WeChat Pay',status:'success',
+    tx_id:'TXN'+Date.now().toString().slice(-9)};
+  db.payments.push(pay);
+  saveDB(db);
+  navigate('driver-home');
+}
+
+function pageDriverRides(){
+  const db=getDB();
+  const rides=db.rides.filter(r=>r.driver_id===currentUser.id).reverse();
+  return `
+  <div class="page-header">
+    <div><h2>Ride History</h2><div class="sub">${rides.length} rides</div></div>
+  </div>
+  <div class="content">
+    <div class="table-card">
+      <table>
+        <thead><tr><th>ID</th><th>Rider</th><th>From</th><th>To</th><th>Status</th><th>Fare</th><th>Date</th></tr></thead>
+        <tbody>
+        ${rides.map(r=>{
+          const rider=db.users.find(u=>u.id===r.rider_id);
+          return `<tr>
+            <td>#${r.id}</td>
+            <td>${rider?rider.name:'–'}</td>
+            <td>${r.pickup}</td>
+            <td>${r.destination}</td>
+            <td><span class="badge ${r.status}">${r.status}</span></td>
+            <td>${r.fare>0?'¥'+r.fare.toFixed(2):'–'}</td>
+            <td>${r.start_time.slice(0,10)}</td>
+          </tr>`;
+        }).join('')}
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+// ══════════════════════════════════════════════
+//   PROFILE (shared)
+// ══════════════════════════════════════════════
+function pageProfile(){
+  const db=getDB();
+  const u=db.users.find(x=>x.id===currentUser.id);
+  const myRatings=db.ratings.filter(r=>r.target_id===currentUser.id);
+  return `
+  <div class="page-header"><div><h2>Profile</h2><div class="sub">Manage your account</div></div></div>
+  <div class="content">
+    <div class="table-card" style="padding:24px;margin-bottom:20px">
+      <div style="display:flex;align-items:center;gap:16px;margin-bottom:24px">
+        <div class="avatar" style="width:56px;height:56px;font-size:22px">${u.name.charAt(0)}</div>
+        <div>
+          <div style="font-size:18px;font-weight:700">${u.name}</div>
+          <div class="text-muted" style="font-size:13px">${u.email} · <span class="badge ${u.role==='driver'?'active':'pending'}">${u.role}</span></div>
+        </div>
+      </div>
+      <div id="profile-alert"></div>
+      <div class="form-grid cols2">
+        <div class="form-group"><label>Full Name</label><input id="p-name" value="${u.name}"/></div>
+        <div class="form-group"><label>Email</label><input id="p-email" value="${u.email}"/></div>
+        <div class="form-group"><label>New Password</label><input id="p-pwd" type="password" placeholder="Leave blank to keep current"/></div>
+        <div class="form-group"><label>Rating</label><input value="⭐ ${u.rating}" disabled/></div>
+      </div>
+      <button class="btn btn-primary mt8" onclick="saveProfile()">Save Changes</button>
+    </div>
+    ${currentUser.role==='driver'?driverVehicleSection(db,u):''}
+    ${myRatings.length?`
+    <div class="table-card">
+      <div class="table-card-header"><h3>My Ratings (${myRatings.length})</h3></div>
+      <table><thead><tr><th>From</th><th>Score</th><th>Comment</th><th>Date</th></tr></thead>
+      <tbody>${myRatings.map(r=>{
+        const rater=db.users.find(u=>u.id===r.rated_by_id);
+        return `<tr>
+          <td>${rater?rater.name:'–'}</td>
+          <td>${'⭐'.repeat(r.score)}</td>
+          <td>${r.comments||'–'}</td>
+          <td>${r.created}</td>
+        </tr>`;
+      }).join('')}</tbody></table>
+    </div>`:''}
+  </div>`;
+}
+
+function driverVehicleSection(db,u){
+  const v=db.vehicles.find(x=>x.driver_id===u.id);
+  return `
+  <div class="table-card" style="padding:24px;margin-bottom:20px">
+    <div class="section-title">🚗 Vehicle Information</div>
+    <div id="vehicle-alert"></div>
+    <div class="form-grid cols2">
+      <div class="form-group"><label>Model</label><input id="v-model" value="${v?v.model:''}"/></div>
+      <div class="form-group"><label>License Plate</label><input id="v-plate" value="${v?v.license_plate:''}"/></div>
+      <div class="form-group"><label>Type</label>
+        <select id="v-type">
+          ${['Economy','Comfort','Premium'].map(t=>`<option ${v&&v.type===t?'selected':''}>${t}</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-group"><label>Year</label><input id="v-year" type="number" value="${v?v.year:2022}"/></div>
+    </div>
+    <button class="btn btn-primary mt8" onclick="saveVehicle(${v?v.id:0})">Save Vehicle</button>
+  </div>`;
+}
+
+function saveProfile(){
+  const db=getDB();
+  const u=db.users.find(x=>x.id===currentUser.id);
+  u.name=document.getElementById('p-name').value.trim()||u.name;
+  u.email=document.getElementById('p-email').value.trim()||u.email;
+  const pwd=document.getElementById('p-pwd').value;
+  if(pwd) u.password=pwd;
+  currentUser.name=u.name;
+  currentUser.email=u.email;
+  saveDB(db);
+  showAlert('profile-alert','Profile updated successfully!','success');
+}
+
+function saveVehicle(vid){
+  const db=getDB();
+  const model=document.getElementById('v-model').value.trim();
+  const plate=document.getElementById('v-plate').value.trim();
+  const type=document.getElementById('v-type').value;
+  const year=parseInt(document.getElementById('v-year').value)||2022;
+  if(vid){
+    const v=db.vehicles.find(x=>x.id===vid);
+    Object.assign(v,{model,license_plate:plate,type,year});
+  } else {
+    db.vehicles.push({id:nextId(db.vehicles),driver_id:currentUser.id,model,license_plate:plate,type,year});
+  }
+  saveDB(db);
+  showAlert('vehicle-alert','Vehicle info saved!','success');
+}
+
+// ══════════════════════════════════════════════
+//   ADMIN PAGES
+// ══════════════════════════════════════════════
+function pageAdminDashboard(){
+  const db=getDB();
+  const rides=db.rides;
+  const users=db.users.filter(u=>u.role!=='admin');
+  const pays=db.payments;
+  const revenue=pays.reduce((s,p)=>s+p.amount,0);
+  const active=rides.filter(r=>r.status==='active').length;
+  const completed=rides.filter(r=>r.status==='completed').length;
+  return `
+  <div class="page-header"><div><h2>Admin Dashboard</h2><div class="sub">System overview</div></div></div>
+  <div class="content">
+    <div class="stats-row">
+      <div class="stat-card"><div class="label">Total Users</div><div class="val">${users.length}</div><div class="change up">↑ Riders & Drivers</div></div>
+      <div class="stat-card"><div class="label">Active Rides</div><div class="val text-green">${active}</div><div class="change up">↑ Right now</div></div>
+      <div class="stat-card"><div class="label">Completed Rides</div><div class="val">${completed}</div></div>
+      <div class="stat-card"><div class="label">Total Revenue</div><div class="val text-accent">¥${revenue.toFixed(0)}</div><div class="change up">↑ All time</div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+      <div class="table-card">
+        <div class="table-card-header"><h3>Recent Rides</h3></div>
+        <table><thead><tr><th>ID</th><th>Status</th><th>Fare</th><th>Date</th></tr></thead>
+        <tbody>${rides.slice(-5).reverse().map(r=>`<tr>
+          <td>#${r.id}</td>
+          <td><span class="badge ${r.status}">${r.status}</span></td>
+          <td>${r.fare>0?'¥'+r.fare.toFixed(2):'–'}</td>
+          <td>${r.start_time.slice(0,10)}</td>
+        </tr>`).join('')}</tbody></table>
+      </div>
+      <div class="table-card">
+        <div class="table-card-header"><h3>Recent Payments</h3></div>
+        <table><thead><tr><th>TX ID</th><th>Amount</th><th>Method</th></tr></thead>
+        <tbody>${pays.slice(-5).reverse().map(p=>`<tr>
+          <td style="font-family:monospace;font-size:11px">${p.tx_id}</td>
+          <td style="color:var(--accent)">¥${p.amount.toFixed(2)}</td>
+          <td>${p.method}</td>
+        </tr>`).join('')}</tbody></table>
+      </div>
+    </div>
+  </div>`;
+}
+
+function pageAdminUsers(){
+  const db=getDB();
+  return `
+  <div class="page-header">
+    <div><h2>User Management</h2><div class="sub">${db.users.length} total users</div></div>
+    <button class="btn btn-primary" onclick="openAddUserModal()">+ Add User</button>
+  </div>
+  <div class="content">
+    <div class="table-card">
+      <table>
+        <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Rating</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>${db.users.map(u=>`<tr>
+          <td>#${u.id}</td>
+          <td><div class="flex gap8 items-center"><div class="avatar">${u.name.charAt(0)}</div>${u.name}</div></td>
+          <td>${u.email}</td>
+          <td><span class="badge ${u.role==='admin'?'completed':u.role==='driver'?'active':'pending'}">${u.role}</span></td>
+          <td>⭐ ${u.rating}</td>
+          <td>${u.role==='driver'?`<span class="badge ${u.available?'online':'offline'}">${u.available?'Online':'Offline'}</span>`:'–'}</td>
+          <td>
+            <button class="btn btn-sm btn-ghost" onclick="openEditUserModal(${u.id})">Edit</button>
+            ${u.role!=='admin'?`<button class="btn btn-sm btn-danger" onclick="deleteUser(${u.id})" style="margin-left:4px">Delete</button>`:''}
+          </td>
+        </tr>`).join('')}</tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+function pageAdminRides(){
+  const db=getDB();
+  return `
+  <div class="page-header"><div><h2>All Rides</h2><div class="sub">${db.rides.length} total rides</div></div></div>
+  <div class="content">
+    <div class="table-card">
+      <table>
+        <thead><tr><th>ID</th><th>Rider</th><th>Driver</th><th>From</th><th>To</th><th>Status</th><th>Fare</th><th>Distance</th><th>Date</th></tr></thead>
+        <tbody>${db.rides.slice().reverse().map(r=>{
+          const rider=db.users.find(u=>u.id===r.rider_id);
+          const driver=db.users.find(u=>u.id===r.driver_id);
+          return `<tr>
+            <td>#${r.id}</td>
+            <td>${rider?rider.name:'–'}</td>
+            <td>${driver?driver.name:'–'}</td>
+            <td>${r.pickup}</td>
+            <td>${r.destination}</td>
+            <td><span class="badge ${r.status}">${r.status}</span></td>
+            <td>${r.fare>0?'¥'+r.fare.toFixed(2):'–'}</td>
+            <td>${r.distance>0?r.distance+' km':'–'}</td>
+            <td>${r.start_time.slice(0,10)}</td>
+          </tr>`;
+        }).join('')}</tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+function pageAdminPayments(){
+  const db=getDB();
+  const total=db.payments.reduce((s,p)=>s+p.amount,0);
+  return `
+  <div class="page-header"><div><h2>All Payments</h2><div class="sub">Total revenue: ¥${total.toFixed(2)}</div></div></div>
+  <div class="content">
+    <div class="table-card">
+      <table>
+        <thead><tr><th>ID</th><th>TX ID</th><th>Ride</th><th>Amount</th><th>Method</th><th>Status</th></tr></thead>
+        <tbody>${db.payments.map(p=>`<tr>
+          <td>#${p.id}</td>
+          <td style="font-family:monospace;font-size:11px">${p.tx_id}</td>
+          <td>#${p.ride_id}</td>
+          <td style="color:var(--accent);font-weight:600">¥${p.amount.toFixed(2)}</td>
+          <td>${p.method}</td>
+          <td><span class="badge completed">${p.status}</span></td>
+        </tr>`).join('')}</tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+// ══════════════════════════════════════════════
+//   DATABASE VIEWER
+// ══════════════════════════════════════════════
+function pageDBViewer(){
+  const tables=['users','vehicles','rides','payments','ratings'];
+  return `
+  <div class="page-header"><div><h2>🗄️ Database Viewer</h2><div class="sub">5 tables</div></div>
+    <button class="btn btn-danger btn-sm" onclick="resetDB()">↺ Reset DB</button>
+  </div>
+  <div class="content">
+    <div class="db-tabs">
+      ${tables.map(t=>`<button class="db-tab" id="dbt-${t}" onclick="dbTabClick('${t}')">${t.toUpperCase()}</button>`).join('')}
+    </div>
+    <div id="db-content"></div>
+  </div>`;
+}
+
+function dbTabClick(table){
+  document.querySelectorAll('.db-tab').forEach(t=>t.classList.remove('active'));
+  const tab=document.getElementById('dbt-'+table);
+  if(tab) tab.classList.add('active');
+  const db=getDB();
+  const rows=db[table]||[];
+  if(rows.length===0){document.getElementById('db-content').innerHTML='<div class="empty">No records</div>';return;}
+  const cols=Object.keys(rows[0]);
+  document.getElementById('db-content').innerHTML=`
+    <div style="font-size:12px;color:var(--muted);margin-bottom:8px">${rows.length} record(s) in <b style="color:var(--text)">${table}</b></div>
+    <div class="table-card" style="margin-bottom:16px">
+      <table>
+        <thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead>
+        <tbody>${rows.map((r,i)=>`<tr>${cols.map(c=>`<td style="font-size:12px;font-family:${typeof r[c]==='number'?'monospace':'inherit'}">${r[c]===undefined||r[c]===null?'<span class="text-muted">null</span>':String(r[c]).length>40?String(r[c]).slice(0,40)+'…':r[c]}</td>`).join('')}</tr>`).join('')}</tbody>
+      </table>
+    </div>`;
+}
+
+function resetDB(){
+  if(!confirm('Reset all demo data to defaults?')) return;
+  localStorage.removeItem(DB_KEY);
+  initDB();
+  dbTabClick('users');
+  showAlert('','','');
+}
+
+// ══════════════════════════════════════════════
+//   MODALS
+// ══════════════════════════════════════════════
+function openRateModal(rideId, driverId, driverName){
+  document.getElementById('modal-title').textContent=`Rate Driver: ${driverName}`;
+  document.getElementById('modal-body').innerHTML=`
+    <div class="form-grid">
+      <div class="form-group"><label>Score</label>
+        <select id="rate-score">
+          <option value="5">⭐⭐⭐⭐⭐ 5 – Excellent</option>
+          <option value="4">⭐⭐⭐⭐ 4 – Good</option>
+          <option value="3">⭐⭐⭐ 3 – Average</option>
+          <option value="2">⭐⭐ 2 – Poor</option>
+          <option value="1">⭐ 1 – Terrible</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Comment</label><textarea id="rate-comment" placeholder="Optional comment…"></textarea></div>
+    </div>`;
+  document.getElementById('modal-footer').innerHTML=`
+    <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+    <button class="btn btn-primary" onclick="submitRating(${rideId},${driverId})">Submit Rating</button>`;
+  document.getElementById('modal').classList.remove('hidden');
+}
+
+function submitRating(rideId, targetId){
+  const score=parseInt(document.getElementById('rate-score').value);
+  const comment=document.getElementById('rate-comment').value.trim();
+  const db=getDB();
+  db.ratings.push({id:nextId(db.ratings),ride_id:rideId,rated_by_id:currentUser.id,target_id:targetId,score,comments:comment,created:new Date().toISOString().slice(0,10)});
+  // update driver rating
+  const target=db.users.find(u=>u.id===targetId);
+  const allScores=db.ratings.filter(r=>r.target_id===targetId).map(r=>r.score);
+  target.rating=parseFloat((allScores.reduce((s,x)=>s+x,0)/allScores.length).toFixed(1));
+  saveDB(db);
+  closeModal();
+  navigate('rides');
+}
+
+function openAddUserModal(){
+  document.getElementById('modal-title').textContent='Add New User';
+  document.getElementById('modal-body').innerHTML=`
+    <div class="form-grid">
+      <div class="form-group"><label>Full Name</label><input id="nu-name" placeholder="Name"/></div>
+      <div class="form-group"><label>Email</label><input id="nu-email" type="email" placeholder="email@demo.com"/></div>
+      <div class="form-group"><label>Password</label><input id="nu-pwd" placeholder="password"/></div>
+      <div class="form-group"><label>Role</label>
+        <select id="nu-role"><option>rider</option><option>driver</option></select>
+      </div>
+    </div>`;
+  document.getElementById('modal-footer').innerHTML=`
+    <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+    <button class="btn btn-primary" onclick="addUser()">Add User</button>`;
+  document.getElementById('modal').classList.remove('hidden');
+}
+
+function addUser(){
+  const name=document.getElementById('nu-name').value.trim();
+  const email=document.getElementById('nu-email').value.trim();
+  const pwd=document.getElementById('nu-pwd').value;
+  const role=document.getElementById('nu-role').value;
+  if(!name||!email||!pwd){alert('All fields required');return;}
+  const db=getDB();
+  if(db.users.find(u=>u.email===email)){alert('Email already exists');return;}
+  db.users.push({id:nextId(db.users),name,email,password:pwd,role,rating:5.0,
+    created:new Date().toISOString().slice(0,10),available:role==='driver'?false:undefined});
+  saveDB(db);
+  closeModal();
+  navigate('users');
+}
+
+function openEditUserModal(uid){
+  const db=getDB();
+  const u=db.users.find(x=>x.id===uid);
+  document.getElementById('modal-title').textContent=`Edit User: ${u.name}`;
+  document.getElementById('modal-body').innerHTML=`
+    <div class="form-grid">
+      <div class="form-group"><label>Full Name</label><input id="eu-name" value="${u.name}"/></div>
+      <div class="form-group"><label>Email</label><input id="eu-email" value="${u.email}"/></div>
+      <div class="form-group"><label>Rating</label><input id="eu-rating" type="number" step="0.1" min="1" max="5" value="${u.rating}"/></div>
+    </div>`;
+  document.getElementById('modal-footer').innerHTML=`
+    <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+    <button class="btn btn-primary" onclick="saveEditUser(${uid})">Save</button>`;
+  document.getElementById('modal').classList.remove('hidden');
+}
+
+function saveEditUser(uid){
+  const db=getDB();
+  const u=db.users.find(x=>x.id===uid);
+  u.name=document.getElementById('eu-name').value.trim()||u.name;
+  u.email=document.getElementById('eu-email').value.trim()||u.email;
+  u.rating=parseFloat(document.getElementById('eu-rating').value)||u.rating;
+  saveDB(db);
+  closeModal();
+  navigate('users');
+}
+
+function deleteUser(uid){
+  if(!confirm('Delete this user?')) return;
+  const db=getDB();
+  db.users=db.users.filter(u=>u.id!==uid);
+  saveDB(db);
+  navigate('users');
+}
+
+function closeModal(){document.getElementById('modal').classList.add('hidden')}
+
+// ══════════════════════════════════════════════
+//   UTILS
+// ══════════════════════════════════════════════
+function showAlert(containerId, msg, type){
+  const el=document.getElementById(containerId);
+  if(!el) return;
+  if(!msg){el.innerHTML='';return;}
+  el.innerHTML=`<div class="alert ${type}">${msg}</div>`;
+}
+
+// ══════════════════════════════════════════════
+//   INIT
+// ══════════════════════════════════════════════
+initDB();
+</script>
+</body>
+</html>
